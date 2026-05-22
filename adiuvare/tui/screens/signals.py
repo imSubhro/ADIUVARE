@@ -7,7 +7,7 @@ from textual.widgets import DataTable, Static
 
 from ...signals.context import ContextSignal
 from ...signals.ip_rep import IPRepSignal
-from ..workspace import PALETTE, WorkspaceView, render_signal_bar, sensitivity_color
+from ..workspace import PALETTE, SortableMixin, WorkspaceView, render_signal_bar, sensitivity_color
 
 if TYPE_CHECKING:
     from ..app import AdiuvareApp
@@ -28,13 +28,14 @@ SIGNAL_DESCRIPTIONS = {
 }
 
 
-class SignalsScreen(WorkspaceView):
+class SignalsScreen(SortableMixin, WorkspaceView):
     shortcut_hints = "[1-7] tabs  [up/down] navigate  [Enter] select signal  [auto 3s]"
     primary_id = "signals-table"
 
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._selected_signal = "payload"
+        self._init_sort()
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="signals-outer"):
@@ -56,6 +57,9 @@ class SignalsScreen(WorkspaceView):
         routes.add_columns("ROUTE", "STATUS", "SENSITIVITY", "POLICY", "AI MODE")
 
         self.refresh_view()
+
+    def on_data_table_header_selected(self, event: DataTable.HeaderSelected) -> None:
+        self._handle_header_selected(event)
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         if event.data_table.id == "signals-table" and 0 <= event.cursor_row < len(SIGNAL_ORDER):

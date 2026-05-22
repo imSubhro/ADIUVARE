@@ -16,6 +16,7 @@ from ..operator_actions import (
 )
 from ..workspace import (
     PALETTE,
+    SortableMixin,
     WorkspaceView,
     decision_color,
     decision_icon,
@@ -30,7 +31,7 @@ if TYPE_CHECKING:
     from ..app import AdiuvareApp
 
 
-class EventsScreen(WorkspaceView):
+class EventsScreen(SortableMixin, WorkspaceView):
     shortcut_hints = "[1-7] tabs  [f] filter  [c] confirm  [w] whitelist  [m] monitor  [e] export"
     primary_id = "events-table"
     search_id = "events-identity-filter"
@@ -46,6 +47,7 @@ class EventsScreen(WorkspaceView):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._rows: list[dict] = []
+        self._init_sort()
         self._selected: dict | None = None
 
     def compose(self) -> ComposeResult:
@@ -86,6 +88,9 @@ class EventsScreen(WorkspaceView):
             self.query_one("#events-verdict-filter", Input).value = ""
             self.refresh_view()
             event.stop()
+
+    def on_data_table_header_selected(self, event: DataTable.HeaderSelected) -> None:
+        self._handle_header_selected(event)
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         self._select_row(event.cursor_row)

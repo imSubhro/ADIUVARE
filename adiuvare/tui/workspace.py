@@ -1,4 +1,5 @@
 from textual.containers import Container
+from textual.widgets import DataTable
 
 
 PALETTE = {
@@ -52,6 +53,58 @@ SIGNAL_COLORS = {
     "identity": PALETTE["orange"],
     "context": "#c47a35",
 }
+
+
+class SortableMixin:
+    """Click-to-sort mixin for screens that contain a sortable DataTable.
+
+    Tracks sort state per table id: (column_key, reverse).
+    Cycle: default -> asc -> desc -> default (reset).
+    """
+
+    _sort_state: dict  # {table_id: (column_key | None, reverse: bool)}
+
+    def _init_sort(self) -> None:
+        self._sort_state = {}
+
+    def _handle_header_selected(self, event: DataTable.HeaderSelected) -> None:
+        table = event.data_table
+        table_id = table.id or ""
+        col_key = event.column_key
+        current_key, current_rev = self._sort_state.get(table_id, (None, False))
+
+        if current_key != col_key:
+            # New column: sort ascending
+            new_key, new_rev = col_key, False
+        elif not current_rev:
+            # Same column, was ascending: sort descending
+            new_key, new_rev = col_key, True
+        else:
+            # Same column, was descending: reset to default
+            new_key, new_rev = None, False
+
+        self._sort_state[table_id] = (new_key, new_rev)
+        self._apply_sort(table, new_key, new_rev)
+
+    def _apply_sort(self, table: DataTable, col_key, reverse: bool) -> None:
+        from rich.text import Text as _Text
+        # Update column labels; find the index of the sorted column
+        sort_index = None
+        for i, col in enumerate(table.ordered_columns):
+            base = str(col.label).rstrip(" ^v")
+            if col_key is not None and col.key is col_key:
+                base += " v" if reverse else " ^"
+                sort_index = i
+            table.columns[col.key].label = _Text(base)
+            table.refresh_column(i)
+
+        if col_key is None or sort_index is None:
+            # Reset: repopulate in default order
+            self.refresh_view()  # type: ignore[attr-defined]
+        else:
+            # key receives a tuple of all cell values; index into it by column position
+            idx = sort_index
+            table.sort(key=lambda cells: str(cells[idx]), reverse=reverse)
 
 
 class WorkspaceView(Container):

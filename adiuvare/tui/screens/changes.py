@@ -7,13 +7,13 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Button, DataTable, Input, Static
 
-from ..workspace import PALETTE, WorkspaceView, styled_label, styled_separator
+from ..workspace import PALETTE, SortableMixin, WorkspaceView, styled_label, styled_separator
 
 if TYPE_CHECKING:
     from ..app import AdiuvareApp
 
 
-class ChangesScreen(WorkspaceView):
+class ChangesScreen(SortableMixin, WorkspaceView):
     shortcut_hints = "[1-7] tabs  [f] filter  [auto 3s]  [up/down] navigate"
     primary_id = "changes-table"
     search_id = "changes-search-filter"
@@ -25,6 +25,7 @@ class ChangesScreen(WorkspaceView):
     def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
         self._rows: list[dict] = []
+        self._init_sort()
         self._selected: dict | None = None
 
     def compose(self) -> ComposeResult:
@@ -58,6 +59,9 @@ class ChangesScreen(WorkspaceView):
     def on_button_pressed(self, event: Button.Pressed) -> None:
         if event.button.id == "changes-search-btn":
             self.refresh_view()
+
+    def on_data_table_header_selected(self, event: DataTable.HeaderSelected) -> None:
+        self._handle_header_selected(event)
 
     def on_data_table_row_selected(self, event: DataTable.RowSelected) -> None:
         self._select_row(event.cursor_row)

@@ -479,3 +479,34 @@ async def test_setup_wizard_uses_selects_and_writes_full_config(tmp_path):
     assert "thresholds:" in saved
     assert "framework: fastapi" in saved
     assert "mode: assist" in saved
+
+
+@pytest.mark.asyncio
+async def test_column_sort_cycles_asc_desc_reset(app):
+    """Clicking a column header cycles: default -> asc (▲) -> desc (▼) -> reset."""
+    if not HAS_TEXTUAL:
+        pytest.skip("textual not installed")
+
+    async with app.run_test() as pilot:
+        await pilot.press("2")  # switch to Events tab
+        await pilot.pause()
+
+        table = app.query_one("#events-table", DataTable)
+        score_col = table.ordered_columns[1]
+        col_key = score_col.key
+
+        # First click: ascending
+        table.post_message(DataTable.HeaderSelected(table, col_key, 1, score_col.label))
+        await pilot.pause()
+        assert "^" in str(table.ordered_columns[1].label)
+
+        # Second click: descending
+        table.post_message(DataTable.HeaderSelected(table, col_key, 1, table.ordered_columns[1].label))
+        await pilot.pause()
+        assert " v" in str(table.ordered_columns[1].label)
+
+        # Third click: reset (no indicator)
+        table.post_message(DataTable.HeaderSelected(table, col_key, 1, table.ordered_columns[1].label))
+        await pilot.pause()
+        label = str(table.ordered_columns[1].label)
+        assert "^" not in label and " v" not in label
